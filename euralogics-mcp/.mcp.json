@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "euralogics": {
+      "type": "http",
+      "url": "https://euralogics.com/api/mcp"
+    }
+  }
+}

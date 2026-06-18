@@ -1,0 +1,14 @@
+{
+  "name": "euralogics-marketplace",
+  "owner": {
+    "name": "Euralogics",
+    "email": "team@euralogics.com"
+  },
+  "plugins": [
+    {
+      "name": "euralogics-mcp",
+      "source": "./euralogics-mcp",
+      "description": "Euralogics planning-connector voor Claude: orders, routes, planning en regels via de MCP-server, per gebruiker ingelogd en afgeschermd per klant."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+Copyright (c) 2026 Euralogics. All rights reserved.
+
+This repository contains the Euralogics MCP connector plugin for Anthropic's
+Claude: a plugin manifest, MCP server configuration, documentation, and a skill.
+It connects to the Euralogics planning service at https://euralogics.com.
+
+Use of the connected service requires a valid Euralogics account and is subject
+to Euralogics' terms of use.
+
+No license is granted to copy, modify, redistribute, sublicense, or create
+derivative works of the contents of this repository, except as expressly
+authorized in writing by Euralogics. All rights reserved.

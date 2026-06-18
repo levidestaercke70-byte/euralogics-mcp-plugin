@@ -1,0 +1,13 @@
+{
+  "name": "euralogics-mcp",
+  "version": "1.0.0",
+  "description": "Euralogics planning-connector: laat Claude orders, routes, laadbladen en planning beheren via de Euralogics MCP-server. Login per gebruiker, strikt per klant afgeschermd.",
+  "author": {
+    "name": "Euralogics",
+    "url": "https://euralogics.com"
+  },
+  "homepage": "https://euralogics.com",
+  "license": "UNLICENSED",
+  "keywords": ["logistics", "route-planning", "mcp", "euralogics"],
+  "mcpServers": "./.mcp.json"
+}

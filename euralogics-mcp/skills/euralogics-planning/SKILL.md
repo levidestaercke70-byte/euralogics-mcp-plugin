@@ -21,6 +21,10 @@ je ze uitvoert. Concreet:
   verwijderen.
 - **Een dag wissen / herplannen** — een nieuwe `plan_day` vervangt de bestaande
   planning van die dag. Bevestig de datum vóór je start.
+- **Een week herplannen** — `plan_week` met modus `recompute_all` (de default)
+  wist de bestaande concept-ritten op de gekozen dagen al bij de start.
+  Bevestig het venster én de modus vóór je start; gebruik `freeze_insert` of
+  `freeze_free` om bestaande ritten te sparen.
 - **Definitief bevestigen** — bevestigen naar Business Central is onomkeerbaar en
   wordt als definitief gelogd. Doe dit nooit zonder expliciete vraag.
 
@@ -45,6 +49,17 @@ die de actie teruggaf — maar communiceer ze toch duidelijk.
 **Planning draaien (async)**
 - `plan_day` — start een planning-run voor een datum en **blokkeert niet**: geeft
   direct een `runId` terug.
+- `plan_week` — start een **weekplanning**: één berekening die orders zonder
+  leverdatum over een `[from, to]`-venster verdeelt (max 14 dagen) én orders mét
+  leverdatum vastgepind op hun dag meeplant. Optioneel: `enabledDays` (zonder =
+  alle vensterdagen), `mode` (`recompute_all` default / `freeze_insert` /
+  `freeze_free`), `driverChoice` (per dag `{ "mode": "vrp" }` of
+  `{ "mode": "manual", "vehicleIds": [...], "topUp": true }`),
+  `excludedOrderIds` en `allowOverflowOrderIds` (te grote orders tóch inplannen
+  als volle truck). Gepubliceerde dagen worden automatisch overgeslagen. Geeft
+  direct een `runId` terug.
+- `get_week_summary` — week-overzicht van een voltooide `plan_week`-run: per dag
+  ritten/orders/volume/chauffeurs + de orders die nergens geplaatst raakten.
 - `get_run_status` — volg de run op met de `runId` tot `done`.
 - `cancel_run` / `retry_run` — een run annuleren of opnieuw proberen.
 
@@ -78,3 +93,18 @@ die de actie teruggaf — maar communiceer ze toch duidelijk.
 
 Wacht nooit "synchroon" op een run binnen één tool-call — `plan_day` geeft meteen
 terug; jij volgt zelf op met `get_run_status`.
+
+## Een week plannen — de juiste volgorde
+
+1. Bevestig bij de gebruiker het venster (`from`/`to`) en — als er al concept-
+   ritten in die dagen staan — de modus (herrekenen / bevriezen+invoegen /
+   volledig bevriezen).
+2. `geocode_missing_orders` als er orders zonder coördinaten zijn — die slaat
+   de weekplanning anders over.
+3. `plan_week` met het venster (+ optionele `enabledDays`, `driverChoice`,
+   `excludedOrderIds`, `allowOverflowOrderIds`). Bewaar de `runId`. Meld het
+   aan de gebruiker als de response gepubliceerde dagen heeft overgeslagen.
+4. `get_run_status` herhaaldelijk tot de run klaar is.
+5. `get_week_summary` (met de `runId`) voor het resultaat: per dag het aantal
+   ritten, orders en volume, plus de orders die niet geplaatst raakten —
+   rapporteer die laatste altijd expliciet.

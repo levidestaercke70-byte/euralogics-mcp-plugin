@@ -36,8 +36,12 @@ die de actie teruggaf — maar communiceer ze toch duidelijk.
 
 **Orders & zendingen**
 - `list_orders` — orders opvragen (filter op datum, status, klant, limiet).
-- `create_order` — nieuwe leverorder (adres wordt gegeocodeerd). Terug met `delete_order`.
-- `update_order` — eenvoudige order-velden bijwerken. Omkeerbaar via `undo`.
+- `create_order` — nieuwe leverorder (adres wordt gegeocodeerd). Optioneel
+  `serviceTimeMinutes`: vaste servicetijd ter plaatse (bv. installaties) die de
+  automatische berekening (basistijd chauffeur + per-m³ × volume) overschrijft;
+  weglaten = automatisch. Terug met `delete_order`.
+- `update_order` — eenvoudige order-velden bijwerken (o.a. `serviceTimeMinutes`;
+  `null` zet terug op automatisch). Omkeerbaar via `undo`.
 - `delete_order` — order(s) verwijderen. **Niet omkeerbaar — eerst bevestigen.**
 - `split_order` / `split_batch` — te grote order(s) splitsen. Terug met `unmerge_order`.
 - `unmerge_order` — een split ongedaan maken.

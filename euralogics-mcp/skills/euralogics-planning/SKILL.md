@@ -1,6 +1,6 @@
 ---
 name: euralogics-planning
-description: Bedien de Euralogics-planning via de MCP-connector — orders bekijken/aanmaken/bijwerken, een dag plannen, routes opvragen en planning-regels beheren. Gebruik deze skill telkens een gebruiker via de Euralogics-connector vraagt om orders, routes, laadbladen, een planning-run of regels. Beschrijft de echte tool-namen, de juiste volgorde om een dag te plannen, het terugdraai-pad (undo), en de veiligheidsregel om destructieve of definitieve acties eerst te bevestigen.
+description: Bedien de Euralogics-planning via de MCP-connector — orders bekijken/aanmaken/bijwerken, een dag plannen, routes opvragen, planning-regels beheren en mails regelen (laadplan, vrije-tekst mails naar chauffeurs/klanten, inplannen/annuleren, templates & branding). Gebruik deze skill telkens een gebruiker via de Euralogics-connector vraagt om orders, routes, laadbladen, een planning-run, regels of e-mails. Beschrijft de echte tool-namen, de juiste volgorde om een dag te plannen, het terugdraai-pad (undo), en de veiligheidsregel om destructieve of definitieve acties eerst te bevestigen.
 ---
 
 # Euralogics-planning via de MCP-connector
@@ -27,6 +27,12 @@ je ze uitvoert. Concreet:
   `freeze_free` om bestaande ritten te sparen.
 - **Definitief bevestigen** — bevestigen naar Business Central is onomkeerbaar en
   wordt als definitief gelogd. Doe dit nooit zonder expliciete vraag.
+- **Echte e-mails** — `send_warehouse_loadplan` en `send_custom_mail` versturen
+  een échte mail (geen undo). Toon vóór het versturen altijd de ontvanger(s),
+  het onderwerp en (bij een vrije mail) de tekst, en wacht op akkoord. Krijg je
+  `confirmation_required` terug (onbekend adres), toon dan de volledige mail en
+  stuur het `confirmToken` **nooit** door zonder dat de gebruiker expliciet
+  bevestigde.
 
 Omkeerbare wijzigingen (`update_order`, `upsert_planning_rule` op een bestaande
 regel, route lock/unlock) kun je terugdraaien met `undo` op basis van de `auditId`
@@ -80,6 +86,33 @@ die de actie teruggaf — maar communiceer ze toch duidelijk.
 - `planning_rule_field_values` — type-ahead-suggesties (adressen/klantnamen).
 - `get_retour_rules` — retour-/zending-instellingen opvragen.
 
+**Mails**
+- `get_mail_config` / `set_mail_config` — de mail-instellingen (per mailtype:
+  aan/uit, timing, ontvangers, plus branding/templates) lezen en volledig
+  vervangen. Lees altijd eerst; het antwoord van `set` bevat `previous` voor
+  herstel.
+- `send_warehouse_loadplan` — het magazijn-laadplan van een gepubliceerde dag
+  (opnieuw) mailen. **Echte mail — eerst bevestigen.** Idempotent zonder
+  `force`.
+- `send_custom_mail` — een zelf opgestelde mail (onderwerp + platte tekst) in de
+  huisstijl van de klant. **Echte mail — eerst bevestigen.** Gekende contacten
+  (chauffeurs, klant-contacten, mail-instellingen) vertrekken direct; een
+  onbekend adres geeft eerst `confirmation_required` terug → toon de gebruiker
+  de volledige mail, vraag expliciet akkoord en roep opnieuw aan met het
+  `confirmToken` en exact dezelfde inhoud. Optioneel `scheduledAt`
+  ("YYYY-MM-DD HH:MM", Belgische tijd, max 60 dagen vooruit) om de mail in te
+  plannen. Daglimiet: standaard 20 vrije mails per dag per klant.
+- `list_mail_outbox` — het maillog + de nog geplande mails (filter op status of
+  mailtype); hier vind je ook het `outboxId` van een geplande mail.
+- `cancel_scheduled_mail` — een nog niet vertrokken (geplande) mail annuleren.
+  De inhoud blijft in het log staan; opnieuw versturen kan met een nieuwe
+  `send_custom_mail`.
+- `get_mail_templates` / `set_mail_templates` — de tekst-overrides per mailtype
+  (onderwerp/intro/afsluiting, met `{variabelen}`) en de gedeelde branding
+  (logo, accentkleur, ondertekening) lezen en gericht wijzigen. Enkel de
+  meegegeven velden wijzigen; `null` zet een veld terug naar de standaard;
+  `previous` in het antwoord dient voor herstel.
+
 **Algemeen**
 - `whoami` — toont de ingelogde gebruiker + gekoppelde klant.
 - `undo` — draait een eerder uitgevoerde, omkeerbare actie terug (op `auditId`).
@@ -112,3 +145,16 @@ terug; jij volgt zelf op met `get_run_status`.
 5. `get_week_summary` (met de `runId`) voor het resultaat: per dag het aantal
    ritten, orders en volume, plus de orders die niet geplaatst raakten —
    rapporteer die laatste altijd expliciet.
+
+## Een vrije mail sturen — de juiste volgorde
+
+1. Zoek het adres op in het systeem (bv. de chauffeur via de planning, of het
+   order-contact) in plaats van het te raden.
+2. Stel onderwerp + tekst op en **toon ze aan de gebruiker** samen met de
+   ontvanger(s) en het eventuele verzendmoment; wacht op akkoord.
+3. `send_custom_mail` — direct, of met `scheduledAt` om in te plannen.
+4. Krijg je `confirmation_required` (onbekend adres): toon de mail nogmaals
+   integraal, vraag expliciet akkoord en herhaal de aanroep met het
+   `confirmToken` en exact dezelfde inhoud (token vervalt na 15 minuten).
+5. Een geplande mail volg je op via `list_mail_outbox` (status `scheduled`) en
+   annuleer je zo nodig met `cancel_scheduled_mail`.

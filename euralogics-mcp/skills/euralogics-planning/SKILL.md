@@ -1,6 +1,6 @@
 ---
 name: euralogics-planning
-description: Bedien de Euralogics-planning via de MCP-connector — orders bekijken/aanmaken/bijwerken, een dag of een week plannen, routes opvragen, chauffeurs en hun beschikbaarheid beheren, orders aan een chauffeur pinnen, meerdaagse trips orkestreren, planning-regels beheren, de alternatieve regels (alt-regels) instellen en de mail-instellingen beheren + het magazijn-laadplan (opnieuw) mailen. Gebruik deze skill telkens een gebruiker via de Euralogics-connector vraagt om orders, routes, laadbladen, chauffeurs, een planning-run, een meerdaagse trip, regels of mails. Beschrijft de echte tool-namen, de juiste volgorde om een dag, een week of een trip te plannen, het verschil tussen pinnen en vergrendelen, het terugdraai-pad (undo), en de veiligheidsregel om destructieve of definitieve acties eerst te bevestigen.
+description: Bedien de Euralogics-planning via de MCP-connector — orders bekijken/aanmaken/bijwerken, een dag of een week plannen, routes opvragen, chauffeurs en hun beschikbaarheid beheren, orders aan een chauffeur pinnen, meerdaagse trips orkestreren, planning-regels beheren, de alternatieve regels (alt-regels) instellen, de mail-instellingen beheren + het magazijn-laadplan (opnieuw) mailen, leverdag-beschikbaarheid checken en de klant-widget bedienen (boekingslinks aanmaken, leverdag-aanvragen beslissen, widget-reserveringen aan echte orders koppelen). Gebruik deze skill telkens een gebruiker via de Euralogics-connector vraagt om orders, routes, laadbladen, chauffeurs, een planning-run, een meerdaagse trip, regels, mails, beschikbaarheid of de leverdag-widget. Beschrijft de echte tool-namen, de juiste volgorde om een dag, een week of een trip te plannen, het verschil tussen pinnen en vergrendelen, het terugdraai-pad (undo), en de veiligheidsregel om destructieve of definitieve acties eerst te bevestigen.
 ---
 
 # Euralogics-planning via de MCP-connector
@@ -321,6 +321,48 @@ niets extra te doen.
   een mail.
 - Chauffeurs zelf hun beschikbaarheid laten doorgeven doe je met
   `request_driver_availability` (zie "Vloot & chauffeurs").
+
+**Beschikbaarheid & leverdag-widget**
+- `check_availability` — leverbaarheid per dag voor een (hypothetische) lading:
+  `postcode` (BE 4 cijfers / NL "1234 AB") óf `lat`+`lng`, plus `volumeM3` en
+  `weightKg`; optioneel `days` (default 14, max 60). Antwoordt met de volledige
+  slotlijst (`recommended | available | tight | full`) + vloot-samenvatting.
+  `recommended` = er rijdt die dag al een rit vlakbij met ruime restcapaciteit;
+  in de klant-widget heet dat **"Beschikbaar"** met de knop **"Reserveren"** —
+  alle andere niet-volle dagen zijn daar enkel **"Aanvragen"**.
+- `create_booking_link` — persoonlijke boekingslink voor een eind-klant:
+  `customerName`, `customerEmail`, `address` (vol adres — wordt gegeocodeerd),
+  `volumeM3`, `weightKg`, optioneel `orderReference`, `country` en `sendMail`
+  (default **true**). **Stuurt standaard meteen de uitnodigingsmail "kies je
+  leverdag" naar de klant — bevestig eerst bij de gebruiker, of zet
+  `sendMail:false`** en geef de `bookingUrl` zelf door. Dit is hetzelfde
+  endpoint dat een webshop (bv. via n8n) bij elke nieuwe bestelling kan
+  aanroepen. Onvindbaar adres → nette fout ("Adres niet gevonden"), er wordt
+  dan géén link aangemaakt.
+- `list_booking_invites` — de boekingslinks van jouw klant (filter `status`:
+  `open | reserved | requested | expired | cancelled`; `limit` max 50), incl.
+  de `bookingUrl` per link. Er is geen annuleer-tool — annuleren loopt via de
+  beheerder.
+- `list_day_requests` — leverdag-aanvragen uit de widget (filter op `status`,
+  bv. `pending` voor nog te beslissen aanvragen).
+- `decide_day_request` — een aanvraag beslissen: `requestId` +
+  `decision:'approve'` (maakt meteen de capaciteitsreservering aan en mailt de
+  klant een bevestiging) of `decision:'reject'` + `alternativeDates` (1–3
+  unieke toekomstige dagen, **verplicht bij reject** — die gaan als
+  bevestig-knoppen mee in de afwijzingsmail naar de klant).
+  **Onomkeerbaar en stuurt echte klant-mails — eerst bevestigen.**
+- `link_to_link_order` — een widget-reservering (order met status
+  **"Te koppelen"**, een `to_link`-placeholder) koppelen aan het echte
+  BC-order: `placeholderOrderId` + `targetOrderId`. Draagt de leverdatum over
+  naar het echte order en ruimt de placeholder op. **Geen undo.**
+- `get_link_candidates` — kandidaat-orders voor zo'n koppeling (zelfde klant,
+  postcode-/referentie-/naam-match), mét de match-redenen per kandidaat.
+
+Het draaiboek erachter: een reservering uit de widget staat als
+**"Te koppelen"-order** op de gekozen dag en telt mee in `check_availability`
+(de capaciteit is dus al ingenomen), maar `plan_day`/`plan_week` plannen zo'n
+placeholder **nooit** in. Zodra het echte order uit BC/CSV binnenkomt:
+`get_link_candidates` → `link_to_link_order`, en de dag-belofte reist mee.
 
 **Algemeen**
 - `whoami` — toont de ingelogde gebruiker + gekoppelde klant.
